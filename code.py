@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 Tim Cocks For Adafruit Industries
-
+#
 # SPDX-License-Identifier: MIT
 """
 USB Audio Effects Pedal for the Adafruit MacroPad.
@@ -38,7 +38,6 @@ import audiomixer
 import audiofilters
 import audiodelays
 import audiofreeverb
-import audiospeed
 import synthio
 
 from adafruit_display_text import label
@@ -97,7 +96,7 @@ class EffectSpec:
 
     def __init__(self, label_, factory, params):
         self.label = label_
-        self.factory = factory    # () -> (effect, aux)  ;  None for Speed
+        self.factory = factory    # () -> (effect, aux)
         self.params = params
 
 
@@ -190,13 +189,6 @@ EFFECTS = {
             Param("roomsize", "Room", "float", 0.5, 0.0, 1.0, 0.05),
             Param("damp", "Damp", "float", 0.5, 0.0, 1.0, 0.05),
             Param("mix", "Mix", "float", 0.5, 0.0, 1.0, 0.05),
-        ],
-    ),
-    "Speed": EffectSpec(
-        "Speed",
-        None,  # built lazily in rebuild_chain (needs its source)
-        [
-            Param("rate", "Rate", "float", 1.0, 0.25, 4.0, 0.05),
         ],
     ),
 }
@@ -399,22 +391,12 @@ class EffectsPedal:
         for slot in self.slots:
             if slot.effect_name is None or slot.bypassed:
                 continue
-            if slot.effect_name == "Speed":
-                # SpeedChanger fixes its source at construction, so rebuild it.
-                if slot.effect is not None:
-                    try:
-                        slot.effect.deinit()
-                    except (RuntimeError, ValueError):
-                        pass
-                slot.effect = audiospeed.SpeedChanger(
-                    source, rate=slot.values["rate"])
-            else:
-                try:
-                    if slot.effect.playing:
-                        slot.effect.stop()
-                except (RuntimeError, ValueError):
-                    pass
-                slot.effect.play(source)
+            try:
+                if slot.effect.playing:
+                    slot.effect.stop()
+            except (RuntimeError, ValueError):
+                pass
+            slot.effect.play(source)
             source = slot.effect
 
         self.mixer.voice[0].play(source)
